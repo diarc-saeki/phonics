@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>フォニックス英単語マスター | Phonics Master</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <!-- Font Awesome (Icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f0f4f8;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 3D Flip Card Animation */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* Custom Scrollbar for Category Tabs */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Phonics Highlight Badge */
+    .phonics-hl {
+      color: #e11d48;
+      background-color: #ffe4e6;
+      padding: 0 4px;
+      border-radius: 6px;
+      font-weight: 800;
+      border-bottom: 3px solid #f43f5e;
+    }
+    .phonics-hl-silent {
+      color: #64748b;
+      background-color: #f1f5f9;
+      padding: 0 3px;
+      border-radius: 6px;
+      font-weight: 700;
+      border-bottom: 2px dashed #94a3b8;
+    }
+
+    /* Pop animation for combo/feedback */
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      70% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.3s ease-out forwards;
+    }
+
+    /* Shake animation for wrong answer */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 selection:bg-indigo-100">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-indigo-600 via-blue-600 to-sky-500 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-white/20 p-2 rounded-xl backdrop-blur-sm">
+          <i class="fa-solid fa-ear-listen text-xl text-amber-300"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-none">フォニックス英単語マスター</h1>
+          <p class="text-xs text-indigo-100 mt-0.5 font-medium">音とスペルのルールで覚える！</p>
+        </div>
+      </div>
+
+      <!-- Overall Progress & Reset -->
+      <div class="flex items-center gap-3">
+        <div class="text-right hidden sm:block">
+          <div class="text-xs text-indigo-100 font-medium">マスター進捗</div>
+          <div class="text-sm font-bold"><span id="headerMasteredCount">0</span> / <span id="headerTotalCount">0</span> 語</div>
+        </div>
+        <button id="openResetModalBtn" title="学習記録をリセット" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition text-white text-sm flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span class="hidden md:inline font-medium">リセット</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Global Progress Bar -->
+    <div class="w-full bg-indigo-900/40 h-1.5">
+      <div id="globalProgressBar" class="bg-amber-400 h-1.5 transition-all duration-500" style="width: 0%"></div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 flex flex-col gap-4">
+
+    <!-- Category Selector (Horizontal Scrollable Tabs) -->
+    <section aria-label="フォニックスカテゴリー選択">
+      <div class="flex items-center justify-between mb-2 px-1">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+          <i class="fa-solid fa-layer-group text-indigo-500"></i> 1. ルール（カテゴリー）を選ぶ
+        </span>
+        <span id="categoryProgressText" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">
+          習得: 0 / 0
+        </span>
+      </div>
+      <div id="categoryTabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- Tabs injected by JS -->
+      </div>
+    </section>
+
+    <!-- Rule Banner (Explains the currently selected Phonics rule) -->
+    <section id="ruleBanner" class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <div id="ruleIconBox" class="w-11 h-11 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center font-extrabold text-lg shrink-0">
+          a
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="ruleTitle" class="font-bold text-slate-800 text-base sm:text-lg">短母音 (Short Vowels)</h2>
+            <span id="ruleBadge" class="text-xs font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-700">基本の5音</span>
+          </div>
+          <p id="ruleDesc" class="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">
+            アルファベットの「名前読み」ではなく、短い「音読み（ア・イ・ウ・エ・オ）」で発音する基本ルールです。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mode Switcher & Filter Controls -->
+    <section class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+      <!-- Mode Tabs -->
+      <div class="grid grid-cols-2 bg-slate-200/80 p-1 rounded-2xl">
+        <button id="modeCardBtn" class="py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition bg-white text-indigo-600 shadow-sm">
+          <i class="fa-solid fa-clone"></i> 単語カード学習
+        </button>
+        <button id="modeQuizBtn" class="py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900">
+          <i class="fa-solid fa-circle-question"></i> フォニックス・クイズ
+        </button>
+      </div>
+
+      <!-- Filter Unmastered Checkbox (Only visible in Card Mode) -->
+      <label id="unmasteredFilterLabel" class="flex items-center justify-center sm:justify-end gap-2 bg-white px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer select-none hover:bg-slate-50 transition">
+        <input type="checkbox" id="filterUnmasteredCheckbox" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+        <span>未習得の単語だけ表示</span>
+      </label>
+    </section>
+
+    <!-- ==================== VIEW 1: FLASHCARD MODE ==================== -->
+    <section id="flashcardView" class="flex-1 flex flex-col justify-between gap-4">
+      
+      <!-- Empty State (When all words in category are mastered and filter is active) -->
+      <div id="emptyFilterState" class="hidden bg-white rounded-3xl p-8 text-center shadow-sm border border-slate-200 my-auto">
+        <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl">
+          <i class="fa-solid fa-trophy"></i>
+        </div>
+        <h3 class="text-xl font-extrabold text-slate-800 mb-1">このカテゴリーはすべて習得済みです！</h3>
+        <p class="text-sm text-slate-500 mb-5">素晴らしい！全単語を復習するか、クイズに挑戦してみましょう。</p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <button id="resetFilterBtn" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+            すべての単語を表示する
+          </button>
+          <button id="goToQuizFromEmptyBtn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
+            クイズに挑戦する <i class="fa-solid fa-arrow-right ml-1"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Card Container -->
+      <div id="cardContainerWrapper" class="flex flex-col gap-4">
+        <!-- Card Counter & Mastered Status -->
+        <div class="flex items-center justify-between px-2">
+          <span class="text-sm font-bold text-slate-500">
+            カード <span id="cardIndexDisplay" class="text-indigo-600 text-base">1</span> / <span id="cardTotalDisplay">10</span>
+          </span>
+          <span id="cardPhonicsPatternTag" class="text-xs font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+            ルール: 短母音 a [æ]
+          </span>
+        </div>
+
+        <!-- 3D Flip Card -->
+        <div class="perspective-1000 w-full h-80 sm:h-96 cursor-pointer select-none" id="flashcard">
+          <div id="flashcardInner" class="relative w-full h-full transform-style-3d">
+            
+            <!-- FRONT SIDE (English Word + Phonics Highlight + Audio) -->
+            <div class="absolute inset-0 backface-hidden bg-white rounded-3xl shadow-md border-2 border-slate-200/90 p-6 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  <i class="fa-solid fa-hand-pointer mr-1"></i> タップして意味を見る
+                </span>
+                <span id="frontMasteredBadge" class="hidden text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full flex items-center gap-1">
+                  <i class="fa-solid fa-circle-check"></i> 覚えた！
+                </span>
+              </div>
+
+              <!-- Word & Phonetics -->
+              <div class="text-center my-auto">
+                <div id="cardWordFront" class="text-5xl sm:text-6xl font-extrabold tracking-wide text-slate-800 mb-3">
+                  c<span class="phonics-hl">a</span>t
+                </div>
+                <div class="flex items-center justify-center gap-2 text-slate-500 font-medium text-base sm:text-lg">
+                  <span id="cardIpaFront" class="font-mono bg-slate-100 px-2.5 py-0.5 rounded-lg text-slate-700">/kæt/</span>
+                  <span id="cardKanaFront" class="text-sm text-slate-500">（キャット）</span>
+                </div>
+              </div>
+
+              <!-- Audio Controls (Stop propagation so clicking audio doesn't flip card) -->
+              <div class="flex items-center justify-center gap-3 pt-2" onclick="event.stopPropagation()">
+                <button id="speakNormalBtn" class="flex-1 max-w-[170px] py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-sm sm:text-base shadow-sm flex items-center justify-center gap-2 transition">
+                  <i class="fa-solid fa-volume-high text-lg"></i> 発音を聞く
+                </button>
+                <button id="speakSlowBtn" class="py-3 px-4 rounded-2xl bg-sky-100 hover:bg-sky-200 active:scale-95 text-sky-800 font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 transition" title="ゆっくり発音">
+                  <i class="fa-solid fa-snail"></i> ゆっくり
+                </button>
+              </div>
+            </div>
+
+            <!-- BACK SIDE (Japanese Meaning + Phonics Explanation + Example) -->
+            <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-50 via-white to-sky-50 rounded-3xl shadow-md border-2 border-indigo-200 p-6 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider">
+                  <i class="fa-solid fa-rotate mr-1"></i> タップして表面に戻る
+                </span>
+                <button onclick="event.stopPropagation(); speakCurrentWord(1.0)" class="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-sm hover:bg-indigo-700 active:scale-95 transition" title="音声を再生">
+                  <i class="fa-solid fa-volume-high text-sm"></i>
+                </button>
+              </div>
+
+              <div class="text-center my-auto space-y-3">
+                <div id="cardWordBack" class="text-2xl sm:text-3xl font-extrabold text-slate-700">
+                  c<span class="phonics-hl">a</span>t
+                </div>
+                <div id="cardMeaningBack" class="text-3xl sm:text-4xl font-black text-indigo-700">
+                  ネコ
+                </div>
+                <!-- Phonics Point Box -->
+                <div class="bg-white/90 border border-indigo-100 rounded-2xl p-3.5 text-left max-w-md mx-auto shadow-xs">
+                  <div class="text-xs font-bold text-rose-600 mb-1 flex items-center gap-1">
+                    <i class="fa-solid fa-lightbulb"></i> フォニックスのポイント
+                  </div>
+                  <p id="cardTipBack" class="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+                    子音にはさまれた「a」は、口を横に大きく開けて「ア」と「エ」の中間の音（æ）で短く発音します。
+                  </p>
+                </div>
+              </div>
+
+              <div class="text-center text-xs text-slate-400 font-medium">
+                下の「覚えた！」ボタンで進捗を記録できます
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Bottom Navigation & Master Toggle -->
+        <div class="grid grid-cols-12 gap-2.5 sm:gap-3 pt-1">
+          <button id="prevCardBtn" class="col-span-3 py-3.5 px-3 rounded-2xl bg-white hover:bg-slate-100 active:scale-95 border border-slate-200 text-slate-700 font-bold text-sm sm:text-base shadow-xs flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-chevron-left"></i> 前へ
+          </button>
+
+          <button id="toggleMasteredBtn" class="col-span-6 py-3.5 px-4 rounded-2xl bg-white hover:bg-emerald-50 active:scale-95 border-2 border-emerald-500 text-emerald-700 font-extrabold text-sm sm:text-base shadow-xs flex items-center justify-center gap-2 transition">
+            <i class="fa-regular fa-circle-check text-lg"></i> <span>覚えた！</span>
+          </button>
+
+          <button id="nextCardBtn" class="col-span-3 py-3.5 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-sm sm:text-base shadow-sm flex items-center justify-center gap-1.5 transition">
+            次へ <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: PHONICS QUIZ MODE ==================== -->
+    <section id="quizView" class="hidden flex-1 flex flex-col gap-4">
+      
+      <!-- Quiz Setup / Start Screen -->
+      <div id="quizStartScreen" class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 text-center my-auto">
+        <div class="w-16 h-16 bg-amber-100 text-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl shadow-xs">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+        <h3 class="text-2xl font-extrabold text-slate-800 mb-2">フォニックス・チャレンジ</h3>
+        <p class="text-sm sm:text-base text-slate-600 max-w-md mx-auto mb-6 leading-relaxed">
+          選択中のカテゴリー（<span id="quizCategoryNameDisplay" class="font-bold text-indigo-600">単母音</span>）から最大10問出題します。音とスペルのルールを聞き分けよう！
+        </p>
+
+        <!-- Quiz Type Selector -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-xl mx-auto mb-6 text-left">
+          <label class="quiz-type-option cursor-pointer border-2 border-indigo-600 bg-indigo-50/60 rounded-2xl p-3 flex items-start gap-2.5 transition">
+            <input type="radio" name="quizType" value="mixed" checked class="mt-1 text-indigo-600">
+            <div>
+              <div class="font-bold text-sm text-slate-800">ミックス出題</div>
+              <div class="text-xs text-slate-500">リスニング＋空欄補充</div>
+            </div>
+          </label>
+          <label class="quiz-type-option cursor-pointer border-2 border-slate-200 hover:border-indigo-300 rounded-2xl p-3 flex items-start gap-2.5 transition">
+            <input type="radio" name="quizType" value="listening" class="mt-1 text-indigo-600">
+            <div>
+              <div class="font-bold text-sm text-slate-800">リスニング4択</div>
+              <div class="text-xs text-slate-500">音を聞いてスペルを選ぶ</div>
+            </div>
+          </label>
+          <label class="quiz-type-option cursor-pointer border-2 border-slate-200 hover:border-indigo-300 rounded-2xl p-3 flex items-start gap-2.5 transition">
+            <input type="radio" name="quizType" value="fill" class="mt-1 text-indigo-600">
+            <div>
+              <div class="font-bold text-sm text-slate-800">スペル空欄補充</div>
+              <div class="text-xs text-slate-500">音に合う文字を入れる</div>
+            </div>
+          </label>
+        </div>
+
+        <button id="startQuizBtn" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 active:scale-95 text-white font-extrabold text-base sm:text-lg shadow-md transition">
+          <i class="fa-solid fa-play mr-2"></i> クイズをスタート！
+        </button>
+      </div>
+
+      <!-- Active Quiz Screen -->
+      <div id="quizPlayScreen" class="hidden flex-col gap-4">
+        <!-- Quiz Status Header -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <span class="text-sm font-bold text-slate-600">
+              第 <span id="quizCurrentNum" class="text-indigo-600 text-lg font-extrabold">1</span> / <span id="quizTotalNum">10</span> 問
+            </span>
+            <span id="quizComboBadge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-xs font-extrabold animate-pop">
+              🔥 2連続正解！
+            </span>
+          </div>
+          <div class="text-sm font-extrabold text-indigo-600">
+            スコア: <span id="quizScoreDisplay">0</span> pt
+          </div>
+        </div>
+
+        <!-- Question Card -->
+        <div id="quizQuestionCard" class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 text-center flex flex-col items-center gap-4">
+          <span id="quizPromptLabel" class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-sky-100 text-sky-700">
+            音声を聞いて正しい単語を選ぼう
+          </span>
+
+          <!-- Big Audio Replay Button -->
+          <div class="flex items-center gap-3 my-1">
+            <button id="quizAudioBtn" class="w-20 h-20 rounded-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-3xl shadow-lg shadow-indigo-200 flex items-center justify-center transition" title="音声を聞く">
+              <i class="fa-solid fa-volume-high"></i>
+            </button>
+            <button id="quizSlowAudioBtn" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-bold flex flex-col items-center gap-1 transition">
+              <i class="fa-solid fa-snail text-base text-sky-600"></i>
+              <span>ゆっくり</span>
+            </button>
+          </div>
+
+          <!-- Question Visual Prompt (e.g. Meaning hint or Blank word like "c _ t") -->
+          <div id="quizVisualPrompt" class="text-3xl sm:text-4xl font-extrabold text-slate-800 tracking-wider">
+            意味: ネコ
+          </div>
+          <p id="quizSubHint" class="text-sm text-slate-500 font-medium">
+            （ヒント: ネコ）
+          </p>
+        </div>
+
+        <!-- 4 Choices Grid -->
+        <div id="quizChoicesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Buttons injected via JS -->
+        </div>
+
+        <!-- Immediate Feedback Banner -->
+        <div id="quizFeedbackBox" class="hidden rounded-2xl p-4 border-2 animate-pop flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="flex items-center gap-3 text-left">
+            <div id="quizFeedbackIcon" class="w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0"></div>
+            <div>
+              <div id="quizFeedbackTitle" class="font-extrabold text-base">正解！</div>
+              <div id="quizFeedbackDetail" class="text-xs sm:text-sm font-medium mt-0.5"></div>
+            </div>
+          </div>
+          <button id="quizNextBtn" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm shrink-0 transition">
+            次の問題へ <i class="fa-solid fa-arrow-right ml-1"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quiz Result Screen -->
+      <div id="quizResultScreen" class="hidden bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 text-center">
+        <div id="resultIconBox" class="w-20 h-20 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center mx-auto mb-3 text-4xl">
+          <i class="fa-solid fa-crown"></i>
+        </div>
+        <h3 class="text-2xl sm:text-3xl font-black text-slate-800 mb-1">クイズ結果発表！</h3>
+        <p id="resultComment" class="text-sm text-slate-500 font-medium mb-5">素晴らしいフォニックス力です！</p>
+
+        <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-6">
+          <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+            <div class="text-xs text-slate-500 font-bold">正解数</div>
+            <div class="text-xl sm:text-2xl font-black text-indigo-600 mt-0.5"><span id="resultCorrectCount">8</span>/<span id="resultTotalCount">10</span></div>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+            <div class="text-xs text-slate-500 font-bold">スコア</div>
+            <div class="text-xl sm:text-2xl font-black text-emerald-600 mt-0.5"><span id="resultScore">800</span></div>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+            <div class="text-xs text-slate-500 font-bold">最大コンボ</div>
+            <div class="text-xl sm:text-2xl font-black text-amber-500 mt-0.5"><span id="resultMaxCombo">5</span></div>
+          </div>
+        </div>
+
+        <!-- Missed Words Review List -->
+        <div id="missedWordsSection" class="hidden text-left max-w-lg mx-auto mb-6">
+          <h4 class="text-sm font-bold text-rose-600 mb-2 flex items-center gap-1.5">
+            <i class="fa-solid fa-triangle-exclamation"></i> 間違えた単語の復習リスト（タップで発音）
+          </h4>
+          <div id="missedWordsList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+            <!-- Missed word items injected via JS -->
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3">
+          <button id="retryQuizBtn" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm sm:text-base shadow-sm transition">
+            <i class="fa-solid fa-rotate-right mr-1.5"></i> もう一度挑戦
+          </button>
+          <button id="backToCardsFromResultBtn" class="px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm sm:text-base transition">
+            単語カードに戻る
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Reset Confirmation Modal (No native alert/confirm) -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl animate-pop">
+      <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xl mb-4">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-800 mb-1">学習記録をリセットしますか？</h3>
+      <p class="text-sm text-slate-600 mb-5 leading-relaxed">
+        これまで「覚えた！」にチェックしたすべての単語の記録が初期状態に戻ります。この操作は取り消せません。
+      </p>
+      <div class="flex gap-2.5">
+        <button id="cancelResetBtn" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          キャンセル
+        </button>
+        <button id="confirmResetBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition">
+          リセットする
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    メッセージをここに表示
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. フォニックス英単語データベース (Phonics Vocabulary Dataset)
+     * =========================================================================
+     */
+    const CATEGORIES = [
+      {
+        id: 'short_vowels',
+        name: '1. 単母音',
+        shortLabel: 'a, i, u, e, o',
+        badge: '基本の5音',
+        icon: 'a/i/u',
+        description: '子音にはさまれた母音（a, i, u, e, o）は、アルファベットの名前ではなく短い「音読み」で発音します。'
+      },
+      {
+        id: 'magic_e',
+        name: '2. マジックe',
+        shortLabel: 'a_e, i_e, o_e, u_e',
+        badge: 'サイレントe',
+        icon: 'a_e',
+        description: '語尾に発音しない「e」がつくと、前の母音がアルファベットの「名前読み（エイ・アイ・オウ・ユー）」に変化します！'
+      },
+      {
+        id: 'vowel_teams',
+        name: '3. 二重母音',
+        shortLabel: 'ai/ay, ee/ea, oa, oo',
+        badge: '母音チーム',
+        icon: 'ee/oa',
+        description: '母音が2つ並ぶと、1つ目の母音をアルファベットの名前読みで長く発音することが多くなります。'
+      },
+      {
+        id: 'digraphs',
+        name: '4. 二重子音',
+        shortLabel: 'sh, ch, th, ph, wh',
+        badge: '2文字で1音',
+        icon: 'sh/ch',
+        description: '2つの子音が合体して、もとの文字とは違う特別な1つの音を作り出すルールです。'
+      },
+      {
+        id: 'r_controlled',
+        name: '5. Rつき母音',
+        shortLabel: 'ar, er/ir/ur, or',
+        badge: 'ボスR',
+        icon: 'ar/or',
+        description: '母音のすぐ後ろに「r」が来ると、rに引っ張られて舌を巻く独特の強い音に変化します。'
+      },
+      {
+        id: 'all',
+        name: '全カテゴリー',
+        shortLabel: '総まとめ',
+        badge: '全単語チャレンジ',
+        icon: 'ALL',
+        description: 'すべてのフォニックスルール（全60語）をまとめて学習・テストできる総合モードです。'
+      }
+    ];
+
+    /**
+     * 各単語データ構造:
+     * id: 一意のID
+     * category: カテゴリーID
+     * word: 英単語
+     * highlightHtml: フォニックス部分を強調表示したHTML
+     * ruleTag: ルール名タグ
+     * targetLetters: 空欄補充クイズで抜く文字（例: "a", "sh", "ar"）
+     * blankWord: 空欄表示（例: "c _ t"）
+     * distractors: 空欄補充用のダミー選択肢（3つ）
+     * ipa: 発音記号
+     * kana: カタカナ補助
+     * meaning: 日本語訳
+     * tip: フォニックス解説
+     */
+    const WORDS_DATA = [
+      // --- 1. 単母音 (Short Vowels) ---
+      {
+        id: 'sv_1', category: 'short_vowels', word: 'cat',
+        highlightHtml: 'c<span class="phonics-hl">a</span>t',
+        ruleTag: '短母音 a [æ]', targetLetters: 'a', blankWord: 'c _ t', distractors: ['i', 'u', 'o'],
+        ipa: '/kæt/', kana: 'キャット', meaning: 'ネコ',
+        tip: '短母音の「a」は、口を横に大きく開けて「ア」と「エ」の中間の音で短く発音します。'
+      },
+      {
+        id: 'sv_2', category: 'short_vowels', word: 'bag',
+        highlightHtml: 'b<span class="phonics-hl">a</span>g',
+        ruleTag: '短母音 a [æ]', targetLetters: 'a', blankWord: 'b _ g', distractors: ['i', 'e', 'u'],
+        ipa: '/bæɡ/', kana: 'バッグ', meaning: 'かばん',
+        tip: '「b（ブ）」＋「a（アェ）」＋「g（グ）」をつなげて「バッグ」と読みます。'
+      },
+      {
+        id: 'sv_3', category: 'short_vowels', word: 'pig',
+        highlightHtml: 'p<span class="phonics-hl">i</span>g',
+        ruleTag: '短母音 i [ɪ]', targetLetters: 'i', blankWord: 'p _ g', distractors: ['a', 'e', 'o'],
+        ipa: '/pɪɡ/', kana: 'ピッグ', meaning: 'ブタ',
+        tip: '短母音の「i」は、力を抜いて短く「イ」と「エ」の中間のように発音します。'
+      },
+      {
+        id: 'sv_4', category: 'short_vowels', word: 'swim',
+        highlightHtml: 'sw<span class="phonics-hl">i</span>m',
+        ruleTag: '短母音 i [ɪ]', targetLetters: 'i', blankWord: 'sw _ m', distractors: ['a', 'u', 'o'],
+        ipa: '/swɪm/', kana: 'スウィム', meaning: '泳ぐ',
+        tip: '「sw（スウ）」に短母音の「i（イ）」と「m（ム）」が続いて「スウィム」になります。'
+      },
+      {
+        id: 'sv_5', category: 'short_vowels', word: 'sun',
+        highlightHtml: 's<span class="phonics-hl">u</span>n',
+        ruleTag: '短母音 u [ʌ]', targetLetters: 'u', blankWord: 's _ n', distractors: ['i', 'e', 'o'],
+        ipa: '/sʌn/', kana: 'サン', meaning: '太陽',
+        tip: '短母音の「u」は「ウ」ではなく、のどの奥から短く「ア」と発音するのがポイントです！'
+      },
+      {
+        id: 'sv_6', category: 'short_vowels', word: 'cup',
+        highlightHtml: 'c<span class="phonics-hl">u</span>p',
+        ruleTag: '短母音 u [ʌ]', targetLetters: 'u', blankWord: 'c _ p', distractors: ['a', 'i', 'o'],
+        ipa: '/kʌp/', kana: 'カップ', meaning: 'コップ・カップ',
+        tip: '「u」を短い「ア」の音で読むため、「クップ」ではなく「カップ」になります。'
+      },
+      {
+        id: 'sv_7', category: 'short_vowels', word: 'pen',
+        highlightHtml: 'p<span class="phonics-hl">e</span>n',
+        ruleTag: '短母音 e [e]', targetLetters: 'e', blankWord: 'p _ n', distractors: ['a', 'i', 'u'],
+        ipa: '/pen/', kana: 'ペン', meaning: 'ペン',
+        tip: '短母音の「e」は日本語の「エ」に近い音でハッキリ短く発音します。'
+      },
+      {
+        id: 'sv_8', category: 'short_vowels', word: 'desk',
+        highlightHtml: 'd<span class="phonics-hl">e</span>sk',
+        ruleTag: '短母音 e [e]', targetLetters: 'e', blankWord: 'd _ sk', distractors: ['a', 'i', 'o'],
+        ipa: '/desk/', kana: 'デスク', meaning: '机',
+        tip: '「d（ド）」＋「e（エ）」＋「sk（スク）」を順番につなげると「デスク」と読めます。'
+      },
+      {
+        id: 'sv_9', category: 'short_vowels', word: 'dog',
+        highlightHtml: 'd<span class="phonics-hl">o</span>g',
+        ruleTag: '短母音 o [ɑ]', targetLetters: 'o', blankWord: 'd _ g', distractors: ['i', 'e', 'u'],
+        ipa: '/dɑːɡ/', kana: 'ドッグ', meaning: 'イヌ',
+        tip: 'アメリカ英語の短母音「o」は、口を大きく開けて「ア」と「オ」の中間の音で発音します。'
+      },
+      {
+        id: 'sv_10', category: 'short_vowels', word: 'box',
+        highlightHtml: 'b<span class="phonics-hl">o</span>x',
+        ruleTag: '短母音 o [ɑ]', targetLetters: 'o', blankWord: 'b _ x', distractors: ['i', 'e', 'u'],
+        ipa: '/bɑːks/', kana: 'ボックス', meaning: '箱',
+        tip: '「o」を「ア/オ」の音で読み、語尾の「x（クス）」をつなげて「ボックス」になります。'
+      },
+
+      // --- 2. マジックe (Magic E / Silent E) ---
+      {
+        id: 'me_1', category: 'magic_e', word: 'cake',
+        highlightHtml: 'c<span class="phonics-hl">a</span>k<span class="phonics-hl-silent">e</span>',
+        ruleTag: 'マジックe: a_e [eɪ]', targetLetters: 'a_e', blankWord: 'c _ k _', distractors: ['i_e', 'o_e', 'u_e'],
+        ipa: '/keɪk/', kana: 'ケイク', meaning: 'ケーキ',
+        tip: '語尾のサイレント「e」の魔法で、前の「a」が名前読みの「エイ」になり、「ケイク」と読みます。'
+      },
+      {
+        id: 'me_2', category: 'magic_e', word: 'name',
+        highlightHtml: 'n<span class="phonics-hl">a</span>m<span class="phonics-hl-silent">e</span>',
+        ruleTag: 'マジックe: a_e [eɪ]', targetLetters: 'a_e', blankWord: 'n _ m _', distractors: ['i_e', 'o_e', 'u_e'],
+        ipa: '/neɪm/', kana: 'ネイム', meaning: '名前',
+        tip: '最後の「e」は発音せず、真ん中の「a」をアルファベット読みの「エイ」で発音します。'
+      },
+      {
+        id: 'me_3', category: 'magic_e', word: 'lake',
+        highlightHtml: 'l<span class="phonics-hl">a</span>k<span class="phonics-hl-silent">e</span>',
+        ruleTag: 'マジックe: a_e [eɪ]', targetLetters: 'a_e', blankWord: 'l _ k _', distractors: ['i_e', 'o_e', 'u_e'],
+        ipa: '/leɪk/', kana: 'レイク', meaning: '湖',
+        tip: '「a_e」のルールにより「a」を「エイ」と読むので、「レイク」になります。'
+      },
+      {
+        id: 'me_4', category: 'magic_e', word: 'bike',
+        highlightHtml: 'b<span class="phonics-hl">i</span>k<span class="phonics-hl-silent">e</span>',
+        ruleTag: 'マジックe: i_e [aɪ]', targetLetters: 'i_e', blankWord: 'b _ k _', distractors: ['a_e', 'o_e', 'u_e'],
+        ipa: '/baɪk/', kana: 'バイク', meaning: '自転車・バイク',
+        tip: '語尾の「e」の力で、前の「i」が名前読みの「アイ」に変化し「バイク」と読みます。'
+      },
+      {
+        id: 'me_5', category: 'magic_e', word: 'time',
+        highlightHtml: 't<span class="phonics-hl">i</span>m<span class="phonics-hl-silent">e</span>',
+        ruleTag: 'マジックe: i_e [aɪ]', targetLetters: 'i_e', blankWord: 't _ m _', distractors: ['a_e', 'o_e', 'u_e'],
+        ipa: '/taɪm/', kana: 'タイム', meaning: '時間',
+        tip: '「i_e」の形なので「i」を「アイ」と読み、最後の「e」は発音しません。'
+      },
+      {
+        id: 'me_6', category: 'magic_e', word: 'nine',
+        highlightHtml: 'n<span class="phonics-hl">i</span>n<span class="phonics-hl-silent">e</span>',
+        ruleTag: 'マジックe: i_e [aɪ]', targetLetters: 'i_e', blankWord: 'n _ n _', distractors: ['a_e', 'o_e', 'u_e'],
+        ipa: '/naɪn/', kana: 'ナイン', meaning: '9（九）',
+        tip: '「n（ン）」＋「i（アイ）」＋「n（ン）」で「ナイン」。最後の「e」は無音です。'
+      },
+      {
+        id: 'me_7', category: 'magic_e', word: 'home',
+        highlightHtml: 'h<span class="phonics-hl">o</span>m<span class="phonics-hl-silent">e</span>',
+        ruleTag: 'マジックe: o_e [oʊ]', targetLetters: 'o_e', blankWord: 'h _ m _', distractors: ['a_e', 'i_e', 'u_e'],
+        ipa: '/hoʊm/', kana: 'ホウム', meaning: '家・家庭',
+        tip: '語尾の「e」のおかげで、前の「o」がアルファベット読みの「オウ」になります。'
+      },
+      {
+        id: 'me_8', category: 'magic_e', word: 'nose',
+        highlightHtml: 'n<span class="phonics-hl">o</span>s<span class="phonics-hl-silent">e</span>',
+        ruleTag: 'マジックe: o_e [oʊ]', targetLetters: 'o_e', blankWord: 'n _ s _', distractors: ['a_e', 'i_e', 'u_e'],
+        ipa: '/noʊz/', kana: 'ノウズ', meaning: '鼻',
+        tip: '「o_e」で「オウ」と読み、母音にはさまれた「s」は濁って「ズ」の音になります。'
+      },
+      {
+        id: 'me_9', category: 'magic_e', word: 'cute',
+        highlightHtml: 'c<span class="phonics-hl">u</span>t<span class="phonics-hl-silent">e</span>',
+        ruleTag: 'マジックe: u_e [juː]', targetLetters: 'u_e', blankWord: 'c _ t _', distractors: ['a_e', 'i_e', 'o_e'],
+        ipa: '/kjuːt/', kana: 'キュート', meaning: 'かわいい',
+        tip: '語尾の「e」の魔法で、前の「u」が名前読みの「ユー」になり「キュート」と読みます。'
+      },
+      {
+        id: 'me_10', category: 'magic_e', word: 'use',
+        highlightHtml: '<span class="phonics-hl">u</span>s<span class="phonics-hl-silent">e</span>',
+        ruleTag: 'マジックe: u_e [juː]', targetLetters: 'u_e', blankWord: '_ s _', distractors: ['a_e', 'i_e', 'o_e'],
+        ipa: '/juːz/', kana: 'ユーズ', meaning: '使う',
+        tip: '「u_e」のルールで「u」を「ユー」と発音し、「s」が濁って「ユーズ」になります。'
+      },
+
+      // --- 3. 二重母音・母音チーム (Vowel Teams) ---
+      {
+        id: 'vt_1', category: 'vowel_teams', word: 'rain',
+        highlightHtml: 'r<span class="phonics-hl">ai</span>n',
+        ruleTag: '母音チーム ai [eɪ]', targetLetters: 'ai', blankWord: 'r _ _ n', distractors: ['ee', 'oa', 'oo'],
+        ipa: '/reɪn/', kana: 'レイン', meaning: '雨',
+        tip: '「a」と「i」が並ぶと、1文字目の「a」を名前読みの「エイ」で発音し、「i」は読みません。'
+      },
+      {
+        id: 'vt_2', category: 'vowel_teams', word: 'play',
+        highlightHtml: 'pl<span class="phonics-hl">ay</span>',
+        ruleTag: '母音チーム ay [eɪ]', targetLetters: 'ay', blankWord: 'pl _ _', distractors: ['ee', 'oa', 'oo'],
+        ipa: '/pleɪ/', kana: 'プレイ', meaning: '遊ぶ・演奏する',
+        tip: '単語の終わりで「エイ」の音になるときは「ai」ではなく「ay」を使うのが基本ルールです！'
+      },
+      {
+        id: 'vt_3', category: 'vowel_teams', word: 'tree',
+        highlightHtml: 'tr<span class="phonics-hl">ee</span>',
+        ruleTag: '母音チーム ee [iː]', targetLetters: 'ee', blankWord: 'tr _ _', distractors: ['ai', 'oa', 'oo'],
+        ipa: '/triː/', kana: 'トゥリー', meaning: '木',
+        tip: '「ee」が2つ並ぶと、アルファベット読みの「イー」と長く伸ばして発音します。'
+      },
+      {
+        id: 'vt_4', category: 'vowel_teams', word: 'green',
+        highlightHtml: 'gr<span class="phonics-hl">ee</span>n',
+        ruleTag: '母音チーム ee [iː]', targetLetters: 'ee', blankWord: 'gr _ _ n', distractors: ['ai', 'oa', 'oo'],
+        ipa: '/ɡriːn/', kana: 'グリーン', meaning: '緑色',
+        tip: '「ee」はいつも安定した長い「イー」の音。「gr（グル）」と合わせて「グリーン」です。'
+      },
+      {
+        id: 'vt_5', category: 'vowel_teams', word: 'read',
+        highlightHtml: 'r<span class="phonics-hl">ea</span>d',
+        ruleTag: '母音チーム ea [iː]', targetLetters: 'ea', blankWord: 'r _ _ d', distractors: ['ai', 'oa', 'oo'],
+        ipa: '/riːd/', kana: 'リード', meaning: '読む',
+        tip: '「e」と「a」が並ぶと、1つ目の「e」を名前読みの「イー」で長く発音します。'
+      },
+      {
+        id: 'vt_6', category: 'vowel_teams', word: 'sea',
+        highlightHtml: 's<span class="phonics-hl">ea</span>',
+        ruleTag: '母音チーム ea [iː]', targetLetters: 'ea', blankWord: 's _ _', distractors: ['ai', 'oa', 'oo'],
+        ipa: '/siː/', kana: 'シー', meaning: '海',
+        tip: '「ea」を「イー」と読むので、「s（ス）」と合わせて「シー」になります。'
+      },
+      {
+        id: 'vt_7', category: 'vowel_teams', word: 'boat',
+        highlightHtml: 'b<span class="phonics-hl">oa</span>t',
+        ruleTag: '母音チーム oa [oʊ]', targetLetters: 'oa', blankWord: 'b _ _ t', distractors: ['ai', 'ee', 'oo'],
+        ipa: '/boʊt/', kana: 'ボウト', meaning: 'ボート・小舟',
+        tip: '「o」と「a」が並ぶと、1つ目の「o」を名前読みの「オウ」で発音し、「a」は読みません。'
+      },
+      {
+        id: 'vt_8', category: 'vowel_teams', word: 'snow',
+        highlightHtml: 'sn<span class="phonics-hl">ow</span>',
+        ruleTag: '母音チーム ow [oʊ]', targetLetters: 'ow', blankWord: 'sn _ _', distractors: ['ai', 'ee', 'oo'],
+        ipa: '/snoʊ/', kana: 'スノウ', meaning: '雪',
+        tip: '語尾の「ow」は「オウ」と長く発音することが多く、「スノウ」と読みます。'
+      },
+      {
+        id: 'vt_9', category: 'vowel_teams', word: 'moon',
+        highlightHtml: 'm<span class="phonics-hl">oo</span>n',
+        ruleTag: '長めの oo [uː]', targetLetters: 'oo', blankWord: 'm _ _ n', distractors: ['ai', 'ee', 'oa'],
+        ipa: '/muːn/', kana: 'ムーン', meaning: '月',
+        tip: '「oo」が並ぶと、口をすぼめて長い「ウー」の音になるのが定番パターンです。'
+      },
+      {
+        id: 'vt_10', category: 'vowel_teams', word: 'book',
+        highlightHtml: 'b<span class="phonics-hl">oo</span>k',
+        ruleTag: '短めの oo [ʊ]', targetLetters: 'oo', blankWord: 'b _ _ k', distractors: ['ai', 'ee', 'oa'],
+        ipa: '/bʊk/', kana: 'ブック', meaning: '本',
+        tip: '後ろに「k」が来る「oo」は、短く「ウ」と発音する特別なルールがあります（look, cookも同じ）。'
+      },
+
+      // --- 4. 二重子音 (Consonant Digraphs) ---
+      {
+        id: 'dg_1', category: 'digraphs', word: 'ship',
+        highlightHtml: '<span class="phonics-hl">sh</span>ip',
+        ruleTag: '二重子音 sh [ʃ]', targetLetters: 'sh', blankWord: '_ _ ip', distractors: ['ch', 'th', 'wh'],
+        ipa: '/ʃɪp/', kana: 'シップ', meaning: '船',
+        tip: '「s」と「h」が合体すると、静かにするときの「シーッ（ʃ）」という音になります。'
+      },
+      {
+        id: 'dg_2', category: 'digraphs', word: 'fish',
+        highlightHtml: 'fi<span class="phonics-hl">sh</span>',
+        ruleTag: '二重子音 sh [ʃ]', targetLetters: 'sh', blankWord: 'fi _ _', distractors: ['ch', 'th', 'ph'],
+        ipa: '/fɪʃ/', kana: 'フィッシュ', meaning: '魚',
+        tip: '単語の後ろでも「sh」は「シュ」という1つの音を作ります。'
+      },
+      {
+        id: 'dg_3', category: 'digraphs', word: 'chair',
+        highlightHtml: '<span class="phonics-hl">ch</span>air',
+        ruleTag: '二重子音 ch [tʃ]', targetLetters: 'ch', blankWord: '_ _ air', distractors: ['sh', 'th', 'wh'],
+        ipa: '/tʃer/', kana: 'チェアー', meaning: 'いす',
+        tip: '「c」と「h」が合体すると、くしゃみのような「チ（tʃ）」という力強い音になります。'
+      },
+      {
+        id: 'dg_4', category: 'digraphs', word: 'lunch',
+        highlightHtml: 'lun<span class="phonics-hl">ch</span>',
+        ruleTag: '二重子音 ch [tʃ]', targetLetters: 'ch', blankWord: 'lun _ _', distractors: ['sh', 'th', 'ph'],
+        ipa: '/lʌntʃ/', kana: 'ランチ', meaning: '昼食',
+        tip: '「u」は短い「ア」の音、語尾の「ch」は「チ」の音で「ランチ」と読みます。'
+      },
+      {
+        id: 'dg_5', category: 'digraphs', word: 'three',
+        highlightHtml: '<span class="phonics-hl">th</span>ree',
+        ruleTag: '無声の th [θ]', targetLetters: 'th', blankWord: '_ _ ree', distractors: ['sh', 'ch', 'wh'],
+        ipa: '/θriː/', kana: 'スリー', meaning: '3（三）',
+        tip: '「th」は上の歯と下の歯で舌先を軽くはさんで息を出す特別な音です。「s」とは区別しよう！'
+      },
+      {
+        id: 'dg_6', category: 'digraphs', word: 'this',
+        highlightHtml: '<span class="phonics-hl">th</span>is',
+        ruleTag: '有声の th [ð]', targetLetters: 'th', blankWord: '_ _ is', distractors: ['sh', 'ch', 'wh'],
+        ipa: '/ðɪs/', kana: 'ディス', meaning: 'これ・この',
+        tip: '舌先を歯で軽くはさんだまま、のどを震わせて濁った「ズ/ド」のような音を出します。'
+      },
+      {
+        id: 'dg_7', category: 'digraphs', word: 'phone',
+        highlightHtml: '<span class="phonics-hl">ph</span>one',
+        ruleTag: '二重子音 ph [f]', targetLetters: 'ph', blankWord: '_ _ one', distractors: ['sh', 'ch', 'th'],
+        ipa: '/foʊn/', kana: 'フォウン', meaning: '電話',
+        tip: '「p」と「h」が並ぶと「f」と同じ音（上の歯を下唇に軽く当てて息を出す音）になります！'
+      },
+      {
+        id: 'dg_8', category: 'digraphs', word: 'photo',
+        highlightHtml: '<span class="phonics-hl">ph</span>oto',
+        ruleTag: '二重子音 ph [f]', targetLetters: 'ph', blankWord: '_ _ oto', distractors: ['sh', 'ch', 'wh'],
+        ipa: '/ˈfoʊtoʊ/', kana: 'フォトウ', meaning: '写真',
+        tip: '「ph」を「f（フ）」の音で読むため、「フォトウ」になります。'
+      },
+      {
+        id: 'dg_9', category: 'digraphs', word: 'white',
+        highlightHtml: '<span class="phonics-hl">wh</span>ite',
+        ruleTag: '二重子音 wh [w]', targetLetters: 'wh', blankWord: '_ _ ite', distractors: ['sh', 'ch', 'th'],
+        ipa: '/waɪt/', kana: 'ホワイト', meaning: '白色',
+        tip: '「wh」は「h」をほとんど発音せず、唇を丸めて「ウ」と発音します（疑問詞にも多いスペル）。'
+      },
+      {
+        id: 'dg_10', category: 'digraphs', word: 'when',
+        highlightHtml: '<span class="phonics-hl">wh</span>en',
+        ruleTag: '二重子音 wh [w]', targetLetters: 'wh', blankWord: '_ _ en', distractors: ['sh', 'ch', 'th'],
+        ipa: '/wen/', kana: 'ウェン', meaning: 'いつ',
+        tip: '「wh（ウ）」＋「e（エ）」＋「n（ン）」で「ウェン」と発音します。'
+      },
+
+      // --- 5. Rのついた母音 (R-Controlled Vowels) ---
+      {
+        id: 'rc_1', category: 'r_controlled', word: 'car',
+        highlightHtml: 'c<span class="phonics-hl">ar</span>',
+        ruleTag: 'Rつき母音 ar [ɑːr]', targetLetters: 'ar', blankWord: 'c _ _', distractors: ['er', 'ir', 'or'],
+        ipa: '/kɑːr/', kana: 'カー', meaning: '車',
+        tip: '「a」の後ろに「r」がつくと、口を大きく開けて「アー」と発音しながら舌先を後ろに引きます。'
+      },
+      {
+        id: 'rc_2', category: 'r_controlled', word: 'star',
+        highlightHtml: 'st<span class="phonics-hl">ar</span>',
+        ruleTag: 'Rつき母音 ar [ɑːr]', targetLetters: 'ar', blankWord: 'st _ _', distractors: ['er', 'ir', 'or'],
+        ipa: '/stɑːr/', kana: 'スター', meaning: '星',
+        tip: '「st（スト）」に「ar（アー）」がくっついて「スター」と発音します。'
+      },
+      {
+        id: 'rc_3', category: 'r_controlled', word: 'park',
+        highlightHtml: 'p<span class="phonics-hl">ar</span>k',
+        ruleTag: 'Rつき母音 ar [ɑːr]', targetLetters: 'ar', blankWord: 'p _ _ k', distractors: ['er', 'ir', 'or'],
+        ipa: '/pɑːrk/', kana: 'パーク', meaning: '公園',
+        tip: '「ar」はいつでもはっきりした「アー（r音）」になり、「パーク」と読みます。'
+      },
+      {
+        id: 'rc_4', category: 'r_controlled', word: 'bird',
+        highlightHtml: 'b<span class="phonics-hl">ir</span>d',
+        ruleTag: 'Rつき母音 ir [ɜːr]', targetLetters: 'ir', blankWord: 'b _ _ d', distractors: ['ar', 'or', 'ur'],
+        ipa: '/bɜːrd/', kana: 'バード', meaning: '鳥',
+        tip: '「er / ir / ur」はどれも同じ「アー（口をあまり開けずに舌を巻く音）」で発音します！'
+      },
+      {
+        id: 'rc_5', category: 'r_controlled', word: 'girl',
+        highlightHtml: 'g<span class="phonics-hl">ir</span>l',
+        ruleTag: 'Rつき母音 ir [ɜːr]', targetLetters: 'ir', blankWord: 'g _ _ l', distractors: ['ar', 'or', 'er'],
+        ipa: '/ɡɜːrl/', kana: 'ガール', meaning: '女の子',
+        tip: '「ir」を舌を巻く「アー」で発音し、最後に舌先を上の歯ぐきにつけて「l」の音を出します。'
+      },
+      {
+        id: 'rc_6', category: 'r_controlled', word: 'nurse',
+        highlightHtml: 'n<span class="phonics-hl">ur</span>se',
+        ruleTag: 'Rつき母音 ur [ɜːr]', targetLetters: 'ur', blankWord: 'n _ _ se', distractors: ['ar', 'or', 'ir'],
+        ipa: '/nɜːrs/', kana: 'ナース', meaning: '看護師',
+        tip: '「ur」も「ir」と同じ音！「ウ」ではなく舌を巻く「アー」で「ナース」と読みます。'
+      },
+      {
+        id: 'rc_7', category: 'r_controlled', word: 'turn',
+        highlightHtml: 't<span class="phonics-hl">ur</span>n',
+        ruleTag: 'Rつき母音 ur [ɜːr]', targetLetters: 'ur', blankWord: 't _ _ n', distractors: ['ar', 'or', 'er'],
+        ipa: '/tɜːrn/', kana: 'ターン', meaning: '曲がる・順番',
+        tip: '「t（ト）」＋「ur（アー）」＋「n（ン）」で「ターン」になります。'
+      },
+      {
+        id: 'rc_8', category: 'r_controlled', word: 'her',
+        highlightHtml: 'h<span class="phonics-hl">er</span>',
+        ruleTag: 'Rつき母音 er [ɜːr]', targetLetters: 'er', blankWord: 'h _ _', distractors: ['ar', 'or', 'ir'],
+        ipa: '/hɜːr/', kana: 'ハー', meaning: '彼女の・彼女を',
+        tip: '「er」も「ir / ur」とまったく同じ発音です。単語の最後でもよく使われます。'
+      },
+      {
+        id: 'rc_9', category: 'r_controlled', word: 'fork',
+        highlightHtml: 'f<span class="phonics-hl">or</span>k',
+        ruleTag: 'Rつき母音 or [ɔːr]', targetLetters: 'or', blankWord: 'f _ _ k', distractors: ['ar', 'ir', 'ur'],
+        ipa: '/fɔːrk/', kana: 'フォーク', meaning: 'フォーク',
+        tip: '「or」は唇を丸めて「オー」と発音しながら舌先を後ろに引く音です。'
+      },
+      {
+        id: 'rc_10', category: 'r_controlled', word: 'sport',
+        highlightHtml: 'sp<span class="phonics-hl">or</span>t',
+        ruleTag: 'Rつき母音 or [ɔːr]', targetLetters: 'or', blankWord: 'sp _ _ t', distractors: ['ar', 'ir', 'ur'],
+        ipa: '/spɔːrt/', kana: 'スポーツ', meaning: 'スポーツ',
+        tip: '「sp（スポ）」＋「or（オー）」＋「t（ト）」で「スポート（スポーツ）」と読みます。'
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 2. アプリ状態管理 & ローカルストレージ (State & Storage)
+     * =========================================================================
+     */
+    const STORAGE_KEY = 'phonics_master_progress_v1';
+
+    let state = {
+      currentCategory: 'short_vowels',
+      currentMode: 'card', // 'card' | 'quiz'
+      filterUnmastered: false,
+      currentCardIndex: 0,
+      isCardFlipped: false,
+      masteredIds: new Set(),
+      // Quiz state
+      quiz: {
+        questions: [],
+        currentIndex: 0,
+        score: 0,
+        combo: 0,
+        maxCombo: 0,
+        correctCount: 0,
+        missedWords: [],
+        answered: false,
+        type: 'mixed'
+      }
+    };
+
+    function loadProgress() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            state.masteredIds = new Set(parsed);
+          }
+        }
+      } catch (e) {
+        console.warn('Progress load failed:', e);
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...state.masteredIds]));
+      } catch (e) {
+        console.warn('Progress save failed:', e);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3. 音声合成 & Web Audio API 効果音 (Speech & Sound Effects)
+     * =========================================================================
+     */
+    let preferredVoice = null;
+
+    function initSpeechVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const setVoice = () => {
+        const voices = window.speechSynthesis.getVoices();
+        // アメリカ英語またはイギリス英語のネイティブ音声を優先選択
+        preferredVoice =
+          voices.find(v => v.lang === 'en-US' && (v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Natural'))) ||
+          voices.find(v => v.lang === 'en-US') ||
+          voices.find(v => v.lang.startsWith('en-')) ||
+          null;
+      };
+      setVoice();
+      window.speechSynthesis.onvoiceschanged = setVoice;
+    }
+
+    function speakText(text, rate = 1.0) {
+      if (!('speechSynthesis' in window)) {
+        showToast('お使いのブラウザは音声読み上げに対応していません');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = rate;
+      utterance.pitch = 1.0;
+      if (preferredVoice) {
+        utterance.voice = preferredVoice;
+      }
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // Web Audio API による効果音合成（外部音源ファイル不要）
+    let audioCtx = null;
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playSoundEffect(type) {
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        if (type === 'correct') {
+          // ピンポン音（2音階チャイム: E5 -> C6）
+          const freqs = [659.25, 1046.50];
+          freqs.forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.11);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.11 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.11);
+            osc.stop(now + idx * 0.11 + 0.36);
+          });
+        } else if (type === 'wrong') {
+          // ブザー音（低いノコギリ波）
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(145, now);
+          osc.frequency.linearRampToValueAtTime(125, now + 0.28);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.32);
+        } else if (type === 'flip') {
+          // 軽いクリック音
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(420, now);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        }
+      } catch (e) {
+        // AudioContext blocked or unsupported
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4. UIレンダリング & ヘルパー関数 (UI Rendering)
+     * =========================================================================
+     */
+    function getCategoryWords(categoryId) {
+      if (categoryId === 'all') return WORDS_DATA;
+      return WORDS_DATA.filter(w => w.category === categoryId);
+    }
+
+    function getFilteredCardWords() {
+      const catWords = getCategoryWords(state.currentCategory);
+      if (state.filterUnmastered) {
+        return catWords.filter(w => !state.masteredIds.has(w.id));
+      }
+      return catWords;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function updateProgressUI() {
+      const total = WORDS_DATA.length;
+      const mastered = state.masteredIds.size;
+      const pct = total > 0 ? Math.round((mastered / total) * 100) : 0;
+
+      document.getElementById('headerMasteredCount').textContent = mastered;
+      document.getElementById('headerTotalCount').textContent = total;
+      document.getElementById('globalProgressBar').style.width = `${pct}%`;
+
+      const catWords = getCategoryWords(state.currentCategory);
+      const catMastered = catWords.filter(w => state.masteredIds.has(w.id)).length;
+      document.getElementById('categoryProgressText').textContent = `習得: ${catMastered} / ${catWords.length}`;
+    }
+
+    function renderCategoryTabs() {
+      const container = document.getElementById('categoryTabs');
+      container.innerHTML = '';
+
+      CATEGORIES.forEach(cat => {
+        const isActive = cat.id === state.currentCategory;
+        const catWords = getCategoryWords(cat.id);
+        const catMastered = catWords.filter(w => state.masteredIds.has(w.id)).length;
+        const isComplete = catMastered === catWords.length && catWords.length > 0;
+
+        const btn = document.createElement('button');
+        btn.className = `shrink-0 px-3.5 py-2.5 rounded-2xl border text-left transition flex items-center gap-2 ${
+          isActive
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+        }`;
+
+        btn.innerHTML = `
+          <div>
+            <div class="text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+              <span>${cat.name}</span>
+              ${isComplete ? `<i class="fa-solid fa-circle-check ${isActive ? 'text-amber-300' : 'text-emerald-500'}"></i>` : ''}
+            </div>
+            <div class="text-[11px] font-medium ${isActive ? 'text-indigo-100' : 'text-slate-400'}">
+              ${cat.shortLabel} (${catMastered}/${catWords.length})
+            </div>
+          </div>
+        `;
+
+        btn.addEventListener('click', () => {
+          state.currentCategory = cat.id;
+          state.currentCardIndex = 0;
+          state.isCardFlipped = false;
+          renderAll();
+          if (state.currentMode === 'quiz') {
+            resetQuizToStartScreen();
+          }
+        });
+
+        container.appendChild(btn);
+      });
+    }
+
+    function renderRuleBanner() {
+      const cat = CATEGORIES.find(c => c.id === state.currentCategory) || CATEGORIES[0];
+      document.getElementById('ruleIconBox').textContent = cat.icon;
+      document.getElementById('ruleTitle').textContent = cat.name;
+      document.getElementById('ruleBadge').textContent = cat.badge;
+      document.getElementById('ruleDesc').textContent = cat.description;
+      document.getElementById('quizCategoryNameDisplay').textContent = cat.name;
+    }
+
+    function renderFlashcard() {
+      const words = getFilteredCardWords();
+      const emptyState = document.getElementById('emptyFilterState');
+      const cardWrapper = document.getElementById('cardContainerWrapper');
+
+      if (words.length === 0) {
+        emptyState.classList.remove('hidden');
+        cardWrapper.classList.add('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      cardWrapper.classList.remove('hidden');
+
+      if (state.currentCardIndex >= words.length) {
+        state.currentCardIndex = 0;
+      }
+      if (state.currentCardIndex < 0) {
+        state.currentCardIndex = words.length - 1;
+      }
+
+      const wordObj = words[state.currentCardIndex];
+      const isMastered = state.masteredIds.has(wordObj.id);
+
+      // Flip state
+      const cardInner = document.getElementById('flashcardInner');
+      if (state.isCardFlipped) {
+        cardInner.classList.add('rotate-y-180');
+      } else {
+        cardInner.classList.remove('rotate-y-180');
+      }
+
+      // Header counters & tags
+      document.getElementById('cardIndexDisplay').textContent = state.currentCardIndex + 1;
+      document.getElementById('cardTotalDisplay').textContent = words.length;
+      document.getElementById('cardPhonicsPatternTag').textContent = `ルール: ${wordObj.ruleTag}`;
+
+      // Front side
+      document.getElementById('cardWordFront').innerHTML = wordObj.highlightHtml;
+      document.getElementById('cardIpaFront').textContent = wordObj.ipa;
+      document.getElementById('cardKanaFront').textContent = `（${wordObj.kana}）`;
+
+      const frontBadge = document.getElementById('frontMasteredBadge');
+      if (isMastered) {
+        frontBadge.classList.remove('hidden');
+      } else {
+        frontBadge.classList.add('hidden');
+      }
+
+      // Back side
+      document.getElementById('cardWordBack').innerHTML = wordObj.highlightHtml;
+      document.getElementById('cardMeaningBack').textContent = wordObj.meaning;
+      document.getElementById('cardTipBack').textContent = wordObj.tip;
+
+      // Toggle Mastered Button styling
+      const toggleBtn = document.getElementById('toggleMasteredBtn');
+      if (isMastered) {
+        toggleBtn.className = 'col-span-6 py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 border-2 border-emerald-500 text-white font-extrabold text-sm sm:text-base shadow-sm flex items-center justify-center gap-2 transition';
+        toggleBtn.innerHTML = '<i class="fa-solid fa-circle-check text-lg"></i> <span>習得済み！</span>';
+      } else {
+        toggleBtn.className = 'col-span-6 py-3.5 px-4 rounded-2xl bg-white hover:bg-emerald-50 active:scale-95 border-2 border-emerald-500 text-emerald-700 font-extrabold text-sm sm:text-base shadow-xs flex items-center justify-center gap-2 transition';
+        toggleBtn.innerHTML = '<i class="fa-regular fa-circle-check text-lg"></i> <span>覚えた！</span>';
+      }
+    }
+
+    function speakCurrentWord(rate = 1.0) {
+      const words = getFilteredCardWords();
+      if (words.length === 0) return;
+      const wordObj = words[state.currentCardIndex];
+      speakText(wordObj.word, rate);
+    }
+
+    function renderModeView() {
+      const cardBtn = document.getElementById('modeCardBtn');
+      const quizBtn = document.getElementById('modeQuizBtn');
+      const flashcardView = document.getElementById('flashcardView');
+      const quizView = document.getElementById('quizView');
+      const filterLabel = document.getElementById('unmasteredFilterLabel');
+
+      if (state.currentMode === 'card') {
+        cardBtn.className = 'py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition bg-white text-indigo-600 shadow-sm';
+        quizBtn.className = 'py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900';
+        flashcardView.classList.remove('hidden');
+        quizView.classList.add('hidden');
+        filterLabel.classList.remove('hidden');
+        renderFlashcard();
+      } else {
+        quizBtn.className = 'py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition bg-white text-indigo-600 shadow-sm';
+        cardBtn.className = 'py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900';
+        flashcardView.classList.add('hidden');
+        quizView.classList.remove('hidden');
+        filterLabel.classList.add('hidden');
+        resetQuizToStartScreen();
+      }
+    }
+
+    function renderAll() {
+      updateProgressUI();
+      renderCategoryTabs();
+      renderRuleBanner();
+      if (state.currentMode === 'card') {
+        renderFlashcard();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 5. フォニックス・クイズロジック (Quiz Engine)
+     * =========================================================================
+     */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function resetQuizToStartScreen() {
+      document.getElementById('quizStartScreen').classList.remove('hidden');
+      document.getElementById('quizPlayScreen').classList.add('hidden');
+      document.getElementById('quizResultScreen').classList.add('hidden');
+    }
+
+    function startQuiz() {
+      getAudioContext(); // Unlock audio on user gesture
+      const selectedType = document.querySelector('input[name="quizType"]:checked')?.value || 'mixed';
+      const catWords = getCategoryWords(state.currentCategory);
+      const sampledWords = shuffleArray(catWords).slice(0, 10);
+
+      const questions = sampledWords.map((wordObj, idx) => {
+        const qType = selectedType === 'mixed'
+          ? (idx % 2 === 0 ? 'listening' : 'fill')
+          : selectedType;
+
+        if (qType === 'listening') {
+          // 音声を聞いて4つの英単語スペルから選ぶ
+          // 似たルールや同カテゴリーからダミー選択肢を優先取得
+          const sameCatOthers = catWords.filter(w => w.id !== wordObj.id);
+          const otherPool = WORDS_DATA.filter(w => w.id !== wordObj.id);
+          const pool = sameCatOthers.length >= 3 ? sameCatOthers : otherPool;
+          const distractors = shuffleArray(pool).slice(0, 3).map(w => w.word);
+          const choices = shuffleArray([wordObj.word, ...distractors]);
+
+          return {
+            qType: 'listening',
+            wordObj,
+            correctAnswer: wordObj.word,
+            choices
+          };
+        } else {
+          // 空欄補充（音に合うフォニックス文字を選ぶ）
+          const choices = shuffleArray([wordObj.targetLetters, ...wordObj.distractors]);
+          return {
+            qType: 'fill',
+            wordObj,
+            correctAnswer: wordObj.targetLetters,
+            choices
+          };
+        }
+      });
+
+      state.quiz = {
+        questions,
+        currentIndex: 0,
+        score: 0,
+        combo: 0,
+        maxCombo: 0,
+        correctCount: 0,
+        missedWords: [],
+        answered: false,
+        type: selectedType
+      };
+
+      document.getElementById('quizStartScreen').classList.add('hidden');
+      document.getElementById('quizResultScreen').classList.add('hidden');
+      document.getElementById('quizPlayScreen').classList.remove('hidden');
+      document.getElementById('quizPlayScreen').classList.add('flex');
+
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const qState = state.quiz;
+      const q = qState.questions[qState.currentIndex];
+      qState.answered = false;
+
+      document.getElementById('quizCurrentNum').textContent = qState.currentIndex + 1;
+      document.getElementById('quizTotalNum').textContent = qState.questions.length;
+      document.getElementById('quizScoreDisplay').textContent = qState.score;
+
+      const comboBadge = document.getElementById('quizComboBadge');
+      if (qState.combo >= 2) {
+        comboBadge.textContent = `🔥 ${qState.combo}連続正解！`;
+        comboBadge.classList.remove('hidden');
+      } else {
+        comboBadge.classList.add('hidden');
+      }
+
+      const promptLabel = document.getElementById('quizPromptLabel');
+      const visualPrompt = document.getElementById('quizVisualPrompt');
+      const subHint = document.getElementById('quizSubHint');
+
+      if (q.qType === 'listening') {
+        promptLabel.textContent = 'リスニング問題：音に合うスペルを選ぼう';
+        promptLabel.className = 'text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-100 text-indigo-700';
+        visualPrompt.innerHTML = `<span class="text-slate-400 text-2xl"><i class="fa-solid fa-headphones"></i></span> どの単語？`;
+        subHint.textContent = `意味のヒント: 「${q.wordObj.meaning}」`;
+      } else {
+        promptLabel.textContent = 'フォニックス空欄補充：音に合う文字を選ぼう';
+        promptLabel.className = 'text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-100 text-amber-800';
+        visualPrompt.innerHTML = `<span class="font-mono tracking-widest text-4xl sm:text-5xl text-indigo-700">${q.wordObj.blankWord}</span>`;
+        subHint.textContent = `意味: 「${q.wordObj.meaning}」 / ルール: ${q.wordObj.ruleTag}`;
+      }
+
+      // Render 4 choices
+      const grid = document.getElementById('quizChoicesGrid');
+      grid.innerHTML = '';
+
+      q.choices.forEach((choiceText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-choice-btn p-4 rounded-2xl bg-white hover:bg-indigo-50/70 active:scale-98 border-2 border-slate-200 text-slate-800 font-extrabold text-xl sm:text-2xl shadow-xs transition flex items-center justify-between';
+        btn.innerHTML = `
+          <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 text-sm font-bold flex items-center justify-center">${idx + 1}</span>
+          <span class="tracking-wide">${choiceText}</span>
+          <span class="w-8"></span>
+        `;
+        btn.addEventListener('click', () => handleQuizAnswer(choiceText, btn));
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('quizFeedbackBox').classList.add('hidden');
+
+      // 自動で音声を再生
+      setTimeout(() => speakText(q.wordObj.word, 1.0), 250);
+    }
+
+    function handleQuizAnswer(selectedValue, clickedBtn) {
+      const qState = state.quiz;
+      if (qState.answered) return;
+      qState.answered = true;
+
+      const q = qState.questions[qState.currentIndex];
+      const isCorrect = selectedValue === q.correctAnswer;
+
+      // Style all choice buttons
+      const allBtns = document.querySelectorAll('.quiz-choice-btn');
+      allBtns.forEach(btn => {
+        btn.disabled = true;
+        const text = btn.querySelector('span:nth-child(2)').textContent;
+        if (text === q.correctAnswer) {
+          btn.className = 'quiz-choice-btn p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-emerald-800 font-extrabold text-xl sm:text-2xl shadow-xs flex items-center justify-between';
+          btn.querySelector('span:last-child').innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600"></i>';
+        } else if (btn === clickedBtn && !isCorrect) {
+          btn.className = 'quiz-choice-btn p-4 rounded-2xl bg-rose-50 border-2 border-rose-500 text-rose-800 font-extrabold text-xl sm:text-2xl shadow-xs flex items-center justify-between animate-shake';
+          btn.querySelector('span:last-child').innerHTML = '<i class="fa-solid fa-circle-xmark text-rose-600"></i>';
+        } else {
+          btn.classList.add('opacity-50');
+        }
+      });
+
+      const feedbackBox = document.getElementById('quizFeedbackBox');
+      const feedbackIcon = document.getElementById('quizFeedbackIcon');
+      const feedbackTitle = document.getElementById('quizFeedbackTitle');
+      const feedbackDetail = document.getElementById('quizFeedbackDetail');
+
+      if (isCorrect) {
+        playSoundEffect('correct');
+        qState.combo += 1;
+        if (qState.combo > qState.maxCombo) qState.maxCombo = qState.combo;
+        qState.correctCount += 1;
+        const bonus = Math.min(qState.combo * 10, 50);
+        qState.score += 100 + bonus;
+
+        feedbackBox.className = 'rounded-2xl p-4 border-2 border-emerald-400 bg-emerald-50 text-emerald-900 animate-pop flex flex-col sm:flex-row items-center justify-between gap-3';
+        feedbackIcon.className = 'w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xl shrink-0';
+        feedbackIcon.innerHTML = '<i class="fa-solid fa-check"></i>';
+        feedbackTitle.textContent = qState.combo >= 2 ? `正解！ (${qState.combo}連続コンボ +${bonus}pt)` : '正解！';
+      } else {
+        playSoundEffect('wrong');
+        qState.combo = 0;
+        if (!qState.missedWords.some(w => w.id === q.wordObj.id)) {
+          qState.missedWords.push(q.wordObj);
+        }
+
+        feedbackBox.className = 'rounded-2xl p-4 border-2 border-rose-400 bg-rose-50 text-rose-900 animate-pop flex flex-col sm:flex-row items-center justify-between gap-3';
+        feedbackIcon.className = 'w-10 h-10 rounded-full bg-rose-500 text-white flex items-center justify-center text-xl shrink-0';
+        feedbackIcon.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+        feedbackTitle.textContent = `ざんねん！ 正解は「${q.wordObj.word}」`;
+      }
+
+      feedbackDetail.innerHTML = `<span class="font-bold">${q.wordObj.highlightHtml}</span>（${q.wordObj.meaning}） — ${q.wordObj.ruleTag}`;
+      document.getElementById('quizScoreDisplay').textContent = qState.score;
+
+      const nextBtn = document.getElementById('quizNextBtn');
+      if (qState.currentIndex + 1 >= qState.questions.length) {
+        nextBtn.innerHTML = '結果を見る <i class="fa-solid fa-flag-checkered ml-1"></i>';
+      } else {
+        nextBtn.innerHTML = '次の問題へ <i class="fa-solid fa-arrow-right ml-1"></i>';
+      }
+
+      feedbackBox.classList.remove('hidden');
+    }
+
+    function showQuizResults() {
+      const qState = state.quiz;
+      document.getElementById('quizPlayScreen').classList.add('hidden');
+      document.getElementById('quizResultScreen').classList.remove('hidden');
+
+      const total = qState.questions.length;
+      const ratio = total > 0 ? qState.correctCount / total : 0;
+
+      document.getElementById('resultCorrectCount').textContent = qState.correctCount;
+      document.getElementById('resultTotalCount').textContent = total;
+      document.getElementById('resultScore').textContent = qState.score;
+      document.getElementById('resultMaxCombo').textContent = qState.maxCombo;
+
+      const commentEl = document.getElementById('resultComment');
+      if (ratio === 1) {
+        commentEl.textContent = 'パーフェクト達成！フォニックスのルールを完全にマスターしています！';
+      } else if (ratio >= 0.7) {
+        commentEl.textContent = 'ナイスチャレンジ！音とスペルのつながりがしっかり身についています！';
+      } else {
+        commentEl.textContent = '間違えた単語の音声をもう一度聞いて、フォニックスのルールを確認しよう！';
+      }
+
+      const missedSection = document.getElementById('missedWordsSection');
+      const missedList = document.getElementById('missedWordsList');
+      missedList.innerHTML = '';
+
+      if (qState.missedWords.length > 0) {
+        missedSection.classList.remove('hidden');
+        qState.missedWords.forEach(w => {
+          const item = document.createElement('div');
+          item.className = 'bg-rose-50/70 border border-rose-200 rounded-xl p-3 flex items-center justify-between cursor-pointer hover:bg-rose-100/70 transition';
+          item.innerHTML = `
+            <div>
+              <div class="text-base font-extrabold text-slate-800">${w.highlightHtml} <span class="text-xs font-normal text-slate-500 ml-1">${w.ipa}</span></div>
+              <div class="text-xs text-slate-600 font-medium">${w.meaning}（${w.ruleTag}）</div>
+            </div>
+            <button class="w-9 h-9 rounded-full bg-white text-indigo-600 shadow-xs flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-volume-high text-sm"></i>
+            </button>
+          `;
+          item.addEventListener('click', () => speakText(w.word, 1.0));
+          missedList.appendChild(item);
+        });
+      } else {
+        missedSection.classList.add('hidden');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 6. イベントリスナー登録 (Event Listeners)
+     * =========================================================================
+     */
+    function bindEvents() {
+      // Mode Switcher
+      document.getElementById('modeCardBtn').addEventListener('click', () => {
+        state.currentMode = 'card';
+        renderModeView();
+      });
+      document.getElementById('modeQuizBtn').addEventListener('click', () => {
+        state.currentMode = 'quiz';
+        renderModeView();
+      });
+
+      // Filter unmastered checkbox
+      document.getElementById('filterUnmasteredCheckbox').addEventListener('change', (e) => {
+        state.filterUnmastered = e.target.checked;
+        state.currentCardIndex = 0;
+        state.isCardFlipped = false;
+        renderFlashcard();
+      });
+
+      document.getElementById('resetFilterBtn').addEventListener('click', () => {
+        state.filterUnmastered = false;
+        document.getElementById('filterUnmasteredCheckbox').checked = false;
+        renderFlashcard();
+      });
+
+      document.getElementById('goToQuizFromEmptyBtn').addEventListener('click', () => {
+        state.currentMode = 'quiz';
+        renderModeView();
+      });
+
+      // Flashcard Flip
+      document.getElementById('flashcard').addEventListener('click', () => {
+        state.isCardFlipped = !state.isCardFlipped;
+        playSoundEffect('flip');
+        renderFlashcard();
+      });
+
+      // Audio buttons on Card
+      document.getElementById('speakNormalBtn').addEventListener('click', () => speakCurrentWord(1.0));
+      document.getElementById('speakSlowBtn').addEventListener('click', () => speakCurrentWord(0.65));
+
+      // Card Navigation
+      document.getElementById('prevCardBtn').addEventListener('click', () => {
+        const words = getFilteredCardWords();
+        if (words.length === 0) return;
+        state.currentCardIndex = (state.currentCardIndex - 1 + words.length) % words.length;
+        state.isCardFlipped = false;
+        renderFlashcard();
+      });
+
+      document.getElementById('nextCardBtn').addEventListener('click', () => {
+        const words = getFilteredCardWords();
+        if (words.length === 0) return;
+        state.currentCardIndex = (state.currentCardIndex + 1) % words.length;
+        state.isCardFlipped = false;
+        renderFlashcard();
+      });
+
+      // Mastered Toggle
+      document.getElementById('toggleMasteredBtn').addEventListener('click', () => {
+        const words = getFilteredCardWords();
+        if (words.length === 0) return;
+        const wordObj = words[state.currentCardIndex];
+
+        if (state.masteredIds.has(wordObj.id)) {
+          state.masteredIds.delete(wordObj.id);
+          showToast(`「${wordObj.word}」の習得チェックを外しました`);
+        } else {
+          state.masteredIds.add(wordObj.id);
+          playSoundEffect('correct');
+          showToast(`「${wordObj.word}」を覚えたリストに登録！`);
+        }
+
+        saveProgress();
+        updateProgressUI();
+        renderCategoryTabs();
+        renderFlashcard();
+      });
+
+      // Quiz Type Radio styling
+      document.querySelectorAll('input[name="quizType"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+          document.querySelectorAll('.quiz-type-option').forEach(lbl => {
+            lbl.className = 'quiz-type-option cursor-pointer border-2 border-slate-200 hover:border-indigo-300 rounded-2xl p-3 flex items-start gap-2.5 transition';
+          });
+          radio.closest('.quiz-type-option').className = 'quiz-type-option cursor-pointer border-2 border-indigo-600 bg-indigo-50/60 rounded-2xl p-3 flex items-start gap-2.5 transition';
+        });
+      });
+
+      // Quiz Controls
+      document.getElementById('startQuizBtn').addEventListener('click', startQuiz);
+
+      document.getElementById('quizAudioBtn').addEventListener('click', () => {
+        const q = state.quiz.questions[state.quiz.currentIndex];
+        if (q) speakText(q.wordObj.word, 1.0);
+      });
+
+      document.getElementById('quizSlowAudioBtn').addEventListener('click', () => {
+        const q = state.quiz.questions[state.quiz.currentIndex];
+        if (q) speakText(q.wordObj.word, 0.65);
+      });
+
+      document.getElementById('quizNextBtn').addEventListener('click', () => {
+        if (state.quiz.currentIndex + 1 >= state.quiz.questions.length) {
+          showQuizResults();
+        } else {
+          state.quiz.currentIndex += 1;
+          renderQuizQuestion();
+        }
+      });
+
+      document.getElementById('retryQuizBtn').addEventListener('click', startQuiz);
+      document.getElementById('backToCardsFromResultBtn').addEventListener('click', () => {
+        state.currentMode = 'card';
+        renderModeView();
+      });
+
+      // Reset Progress Modal
+      const resetModal = document.getElementById('resetModal');
+      document.getElementById('openResetModalBtn').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+      });
+      document.getElementById('cancelResetBtn').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+      });
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        state.masteredIds.clear();
+        saveProgress();
+        state.currentCardIndex = 0;
+        state.isCardFlipped = false;
+        resetModal.classList.add('hidden');
+        renderAll();
+        showToast('学習記録をリセットしました');
+      });
+
+      // Keyboard Shortcuts (Desktop convenience)
+      document.addEventListener('keydown', (e) => {
+        if (!resetModal.classList.contains('hidden')) return;
+        if (state.currentMode === 'card') {
+          if (e.code === 'Space') {
+            e.preventDefault();
+            state.isCardFlipped = !state.isCardFlipped;
+            playSoundEffect('flip');
+            renderFlashcard();
+          } else if (e.code === 'ArrowRight') {
+            document.getElementById('nextCardBtn').click();
+          } else if (e.code === 'ArrowLeft') {
+            document.getElementById('prevCardBtn').click();
+          } else if (e.key === 'a' || e.key === 'A') {
+            speakCurrentWord(1.0);
+          }
+        }
+      });
+    }
+
+    // Initialize Application
+    window.addEventListener('DOMContentLoaded', () => {
+      loadProgress();
+      initSpeechVoices();
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
